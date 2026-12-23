@@ -1,0 +1,217 @@
+
+from graphviz import Graph
+
+# Create an undirected graph using Chen notation
+er = Graph(
+    "Online_Food_Ordering_ER",
+    filename="online_food_ordering_ER",
+    format="png",
+    engine="dot"
+)
+
+er.attr(
+    rankdir="LR",
+    splines="polyline",
+    overlap="false",
+    nodesep="0.35",
+    ranksep="1.0",
+    pad="0.4",
+    bgcolor="white",
+    label="ENTITY-RELATIONSHIP DIAGRAM\nONLINE FOOD ORDERING MANAGEMENT SYSTEM",
+    labelloc="t",
+    fontsize="22",
+    fontname="Times New Roman"
+)
+
+er.attr("node", fontname="Times New Roman", fontsize="10")
+er.attr("edge", fontname="Times New Roman", fontsize="9")
+
+# --------------------------------
+# 1. DEFINE ENTITIES AND ATTRIBUTES
+# --------------------------------
+
+entities = {
+    "CUSTOMER": [
+        ("customer_id", "PK"),
+        ("full_name", ""),
+        ("email", ""),
+        ("phone", ""),
+        ("created_at", "")
+    ],
+
+    "RESTAURANT": [
+        ("restaurant_id", "PK"),
+        ("restaurant_name", ""),
+        ("address", ""),
+        ("phone", ""),
+        ("status", "")
+    ],
+
+    "CATEGORY": [
+        ("category_id", "PK"),
+        ("category_name", ""),
+        ("description", "")
+    ],
+
+    "MENU_ITEM": [
+        ("item_id", "PK"),
+        ("restaurant_id", "FK"),
+        ("category_id", "FK"),
+        ("item_name", ""),
+        ("description", ""),
+        ("price", ""),
+        ("availability", "")
+    ],
+
+    "ORDER": [
+        ("order_id", "PK"),
+        ("customer_id", "FK"),
+        ("restaurant_id", "FK"),
+        ("order_date", ""),
+        ("total_amount", ""),
+        ("order_status", "")
+    ],
+
+    "ORDER_ITEM": [
+        ("order_item_id", "PK"),
+        ("order_id", "FK"),
+        ("item_id", "FK"),
+        ("quantity", ""),
+        ("unit_price", ""),
+        ("subtotal", "")
+    ],
+
+    "PAYMENT": [
+        ("payment_id", "PK"),
+        ("order_id", "FK, UQ"),
+        ("payment_method", ""),
+        ("payment_amount", ""),
+        ("payment_status", ""),
+        ("payment_date", "")
+    ],
+
+    "DELIVERY_STAFF": [
+        ("staff_id", "PK"),
+        ("full_name", ""),
+        ("phone", ""),
+        ("availability", "")
+    ],
+
+    "DELIVERY": [
+        ("delivery_id", "PK"),
+        ("order_id", "FK, UQ"),
+        ("staff_id", "FK"),
+        ("delivery_address", ""),
+        ("delivery_status", ""),
+        ("delivery_date", "")
+    ]
+}
+
+# --------------------------------
+# 2. CREATE ENTITY RECTANGLES
+# --------------------------------
+
+for entity in entities:
+    er.node(
+        entity,
+        label=entity.replace("_", " "),
+        shape="box",
+        style="filled",
+        fillcolor="lightblue",
+        color="black",
+        penwidth="1.5",
+        margin="0.15"
+    )
+
+# --------------------------------
+# 3. CREATE ATTRIBUTE OVALS
+# --------------------------------
+
+for entity, attributes in entities.items():
+
+    for attribute, key_type in attributes:
+
+        node_id = f"{entity}_{attribute}"
+
+        # Underline primary key attributes
+        if key_type == "PK":
+            label = f"< <U>{attribute}</U> >"
+        else:
+            label = attribute
+
+        er.node(
+            node_id,
+            label=label,
+            shape="ellipse",
+            style="filled",
+            fillcolor="lightyellow",
+            fontsize="9"
+        )
+
+        er.edge(entity, node_id, color="gray40")
+
+# --------------------------------
+# 4. DEFINE RELATIONSHIPS
+# --------------------------------
+
+relationships = [
+    ("CUSTOMER", "PLACES", "ORDER", "1", "N"),
+
+    ("RESTAURANT", "RECEIVES", "ORDER", "1", "N"),
+
+    ("RESTAURANT", "OFFERS", "MENU_ITEM", "1", "N"),
+
+    ("CATEGORY", "CLASSIFIES", "MENU_ITEM", "1", "N"),
+
+    ("ORDER", "CONTAINS", "ORDER_ITEM", "1", "N"),
+
+    ("MENU_ITEM", "APPEARS IN", "ORDER_ITEM", "1", "N"),
+
+    ("ORDER", "HAS", "PAYMENT", "1", "0..1"),
+
+    ("ORDER", "HAS", "DELIVERY", "1", "0..1"),
+
+    ("DELIVERY_STAFF", "HANDLES", "DELIVERY", "0..N", "0..1")
+]
+
+# --------------------------------
+# 5. CREATE RELATIONSHIP DIAMONDS
+# --------------------------------
+
+for index, (entity1, relation, entity2, card1, card2) in enumerate(relationships):
+
+    relation_id = f"REL_{index}"
+
+    er.node(
+        relation_id,
+        label=relation,
+        shape="diamond",
+        style="filled",
+        fillcolor="lightpink",
+        fontsize="9",
+        margin="0.12"
+    )
+
+    er.edge(
+        entity1,
+        relation_id,
+        label=card1,
+        fontsize="10"
+    )
+
+    er.edge(
+        relation_id,
+        entity2,
+        label=card2,
+        fontsize="10"
+    )
+
+# --------------------------------
+# 6. EXPORT THE DIAGRAM
+# --------------------------------
+
+output_file = er.render(cleanup=True)
+
+print("ER Diagram created successfully!")
+print("PNG file:", output_file)
+print("A PDF file can also be generated by changing format='png' to format='pdf'.")
